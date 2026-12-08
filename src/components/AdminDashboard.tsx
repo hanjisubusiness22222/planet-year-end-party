@@ -242,14 +242,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         ? r.paymentStatus === '입금 완료' 
         : r.paymentStatus === '입금 대기';
 
-    const sessionStr = r.session || '';
+    const sessionStr = (r.session || '').trim();
+    const hasS1 = sessionStr.includes('1부') || sessionStr.includes('1차') || sessionStr.includes('새학기');
+    const hasS2 = sessionStr.includes('2부') || sessionStr.includes('2차') || sessionStr.includes('수학여행');
+    const isBoth = sessionStr.includes('전체') || sessionStr.includes('+') || (hasS1 && hasS2);
+
     const matchesSession = sessionFilter === 'all'
       ? true
       : sessionFilter === 'both'
-        ? sessionStr.includes('전체') || sessionStr.includes('+')
+        ? isBoth
         : sessionFilter === 's1'
-          ? sessionStr.includes('1부만') || sessionStr.includes('1차만')
-          : sessionStr.includes('2부만') || sessionStr.includes('2차만');
+          ? hasS1 && !isBoth
+          : hasS2 && !isBoth;
 
     return matchesSearch && matchesStatus && matchesSession;
   });
