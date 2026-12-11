@@ -316,3 +316,85 @@ function doGet(e) {
   }
 }
 
+/**
+ * ==============================================================================
+ * [운영진 1회성 유틸리티] 기본 아바타 코드(1-1-1-1-1-1 등) 성별 맞춤 완전 균등 랜덤 배정
+ * ==============================================================================
+ * 사용법: Apps Script 상단 함수 선택 드롭다운에서 'randomizeDefaultAvatars' 선택 후 [실행] 클릭
+ * 대상: 유중재, 박해진, 박태양, 심희진, 김윤경 (조배치 0 = 남자, 조배치 1 = 여자)
+ */
+function randomizeDefaultAvatars() {
+  var TARGET_NAMES = ['유중재', '박해진', '박태양', '심희진', '김윤경'];
+  var MALE_HAIRS = [1, 3, 5, 7, 9, 11];
+  var FEMALE_HAIRS = [2, 4, 6, 8, 10, 12];
+
+  var STAGE_NAMES = [
+    ['말랑 찹쌀모찌형', '포근 복숭아볼형', '동글 아기고양이형', '통통 다람쥐볼형', '순둥 강아지형', '사랑스런 달걀형', '몽글 솜사탕형', '단정한 도토리형'],
+    ['포근 멍뭉 덮머', '몽글 단발 보브', '훈훈 가름마 애즈펌', '구름 웨이브 여신롱', '복슬 멍뭉 베이비펌', '동글 똥머리(번)', '깔끔 리젠트 숏컷', '복슬 푸들 히피펌', '밤톨 귀염 크롭컷', '양갈래 땋은머리', '문예부 감성 리프컷', '사랑스런 반묶음'],
+    ['초롱초롱 밤하늘눈', '다정한 반달 눈웃음', '순둥 강아지 눈망울', '새침 아기고양이눈', '윙크 장난꾸러기', '콩알 똘망이 눈', '몽글 꿈꾸는 속눈썹', '해피 스마일 아치눈'],
+    ['복숭아 동글 볼터치', '색연필 사선 홍조', '방울코 & 눈밑 매력점', '말괄량이 주근깨 볼', '하트 뿅뿅 발그레', '귀여운 코 반창고', '솜사탕 핑크 무드', '살구빛 수채 볼터치'],
+    ['방긋 다정한 미소', '귀염 뽀짝 고양이입(:3)', '해맑은 반달 함박웃음', '장난꾸러기 메롱(:P)', '오물오물 도토리입', '새침 삐죽 귀염입', '설레는 피치 스마일', '와구와구 행복웃음'],
+    ['동글 해리포터 안경', '긱시크 라운드 뿔테', '화가풍 체크 베레모', '귀염 하트&클로버 핀', '레트로 헤드폰', '포근 겨울 털귀마개', '단정한 리본 머리띠', '꾸밈 없음 (깔끔)'],
+    ['프레피 니트 & 리본타이', '포근 떡볶이 더플코트', '아가일 체크 가디건', '단정한 세일러 가디건', '폭신한 겨울 체크머플러', '체크 블레이저 & 타이', '동글 피터팬카라 니트', '수학여행 도트 파자마'],
+    ['꼭 안은 인생 애장서', '따뜻한 라떼 머그컵', '아기 치즈고양이와 독서', '김 모락모락 겨울 붕어빵', '다꾸 볼펜 & 스프링수첩', '반짝 별빛 & 클로버 무드', '새학기 브이(V) 포즈', '러블리 하트 & 음표 두들']
+  ];
+
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName('시트1') || ss.getSheetByName('신청자명단') || ss.getSheetByName('Sheet1') || ss.getSheets()[0];
+  var values = sheet.getDataRange().getValues();
+  if (values.length <= 1) return;
+
+  var headers = values[0].map(function(h) { return String(h).trim(); });
+  var nameCol = headers.indexOf('이름') !== -1 ? headers.indexOf('이름') : 0;
+  var seatCol = headers.indexOf('조배치') !== -1 ? headers.indexOf('조배치') : 6;
+  var codeCol = headers.indexOf('아바타코드') !== -1 ? headers.indexOf('아바타코드') : 10;
+  var recipeCol = headers.indexOf('아바타코디요약') !== -1 ? headers.indexOf('아바타코디요약') : 11;
+
+  var updatedCount = 0;
+
+  for (var i = 1; i < values.length; i++) {
+    var name = String(values[i][nameCol] || '').trim();
+    if (TARGET_NAMES.indexOf(name) === -1) continue;
+
+    var currentCode = String(values[i][codeCol] || '').trim();
+    var parts = currentCode ? currentCode.split('-') : [];
+    var isDefaultCode = currentCode === '' || parts.every(function(p) { return p.trim() === '1'; });
+    if (!isDefaultCode) continue;
+
+    var seatVal = String(values[i][seatCol] !== undefined ? values[i][seatCol] : '').trim();
+    var hairCode;
+    if (seatVal === '0') {
+      hairCode = MALE_HAIRS[Math.floor(Math.random() * MALE_HAIRS.length)];
+    } else if (seatVal === '1') {
+      hairCode = FEMALE_HAIRS[Math.floor(Math.random() * FEMALE_HAIRS.length)];
+    } else {
+      hairCode = Math.floor(Math.random() * 12) + 1;
+    }
+
+    var rand8 = function() { return Math.floor(Math.random() * 8) + 1; };
+    var indices1Based = [
+      rand8(),  // 1. 얼굴
+      hairCode, // 2. 헤어 (성별 맞춤)
+      rand8(),  // 3. 눈
+      rand8(),  // 4. 코/볼
+      rand8(),  // 5. 입
+      rand8(),  // 6. 안경/모자
+      rand8(),  // 7. 의상
+      rand8()   // 8. 소품
+    ];
+
+    var newCode = indices1Based.join('-');
+    var newRecipe = indices1Based.map(function(val, idx) {
+      return STAGE_NAMES[idx][val - 1] || '미정';
+    }).join(' · ');
+
+    sheet.getRange(i + 1, codeCol + 1).setValue(newCode);
+    sheet.getRange(i + 1, recipeCol + 1).setValue(newRecipe);
+    updatedCount++;
+
+    Logger.log('[업데이트] ' + name + ' (조배치=' + seatVal + ') : ' + currentCode + ' -> ' + newCode);
+  }
+
+  Logger.log('총 ' + updatedCount + '명의 아바타가 랜덤 배정되었습니다.');
+}
+

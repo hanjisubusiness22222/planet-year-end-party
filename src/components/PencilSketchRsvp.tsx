@@ -738,13 +738,13 @@ export const PencilSketchRsvp: React.FC<PencilSketchRsvpProps> = ({ onSuccess })
                         {selectedIndices[1] !== null && STAGES[1] && (
                           <g dangerouslySetInnerHTML={{ __html: STAGES[1].items[selectedIndices[1]]?.backSvg || '' }} />
                         )}
-                        {/* 2. 의상 */}
-                        {selectedIndices[6] !== null && STAGES[6] && (
-                          <g dangerouslySetInnerHTML={{ __html: STAGES[6].items[selectedIndices[6]]?.svg || '' }} />
-                        )}
-                        {/* 3. 얼굴형 */}
+                        {/* 2. 얼굴형 */}
                         {selectedIndices[0] !== null && STAGES[0] && (
                           <g dangerouslySetInnerHTML={{ __html: STAGES[0].items[selectedIndices[0]]?.svg || '' }} />
+                        )}
+                        {/* 3. 의상 */}
+                        {selectedIndices[6] !== null && STAGES[6] && (
+                          <g dangerouslySetInnerHTML={{ __html: STAGES[6].items[selectedIndices[6]]?.svg || '' }} />
                         )}
                         {/* 4. 볼터치 */}
                         {selectedIndices[3] !== null && STAGES[3] && (
@@ -846,13 +846,13 @@ export const PencilSketchRsvp: React.FC<PencilSketchRsvpProps> = ({ onSuccess })
                         {selectedIndices[1] !== null && STAGES[1] && (
                           <g dangerouslySetInnerHTML={{ __html: STAGES[1].items[selectedIndices[1]]?.backSvg || '' }} />
                         )}
-                        {/* 2. 의상 */}
-                        {selectedIndices[6] !== null && STAGES[6] && (
-                          <g dangerouslySetInnerHTML={{ __html: STAGES[6].items[selectedIndices[6]]?.svg || '' }} />
-                        )}
-                        {/* 3. 얼굴형 */}
+                        {/* 2. 얼굴형 */}
                         {selectedIndices[0] !== null && STAGES[0] && (
                           <g dangerouslySetInnerHTML={{ __html: STAGES[0].items[selectedIndices[0]]?.svg || '' }} />
+                        )}
+                        {/* 3. 의상 */}
+                        {selectedIndices[6] !== null && STAGES[6] && (
+                          <g dangerouslySetInnerHTML={{ __html: STAGES[6].items[selectedIndices[6]]?.svg || '' }} />
                         )}
                         {/* 4. 볼터치 */}
                         {selectedIndices[3] !== null && STAGES[3] && (

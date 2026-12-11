@@ -55,6 +55,7 @@ export function getStagesV3(customHairMain = '#3b332b', customHairSub = '#54493f
   const HAIR_SUB = customHairSub;
 
   const CUTE_NECK_AND_EARS = `
+    <path d="M 85 144 L 115 144 L 116 168 L 84 168 Z" fill="${SKIN}" stroke="none"/>
     <path d="M 85 144 L 84 168 M 115 144 L 116 168" stroke="${LINE}" stroke-width="2.6" stroke-linecap="round"/>
     <ellipse cx="100" cy="153" rx="14" ry="5" fill="#eadfd3" opacity="0.7"/>
     <circle cx="48" cy="108" r="11" fill="${SKIN}" stroke="${LINE}" stroke-width="2.6"/>

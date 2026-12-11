@@ -110,13 +110,13 @@ const MiniStudentIdBadge: React.FC<{ participant: Participant; seatNumber: numbe
             {indices[1] !== null && STAGES[1] && (
               <g dangerouslySetInnerHTML={{ __html: STAGES[1].items[indices[1]]?.backSvg || '' }} />
             )}
-            {/* 2. 의상 */}
-            {indices[6] !== null && STAGES[6] && (
-              <g dangerouslySetInnerHTML={{ __html: STAGES[6].items[indices[6]]?.svg || '' }} />
-            )}
-            {/* 3. 얼굴형 */}
+            {/* 2. 얼굴형 */}
             {indices[0] !== null && STAGES[0] && (
               <g dangerouslySetInnerHTML={{ __html: STAGES[0].items[indices[0]]?.svg || '' }} />
+            )}
+            {/* 3. 의상 */}
+            {indices[6] !== null && STAGES[6] && (
+              <g dangerouslySetInnerHTML={{ __html: STAGES[6].items[indices[6]]?.svg || '' }} />
             )}
             {/* 4. 볼터치 */}
             {indices[3] !== null && STAGES[3] && (

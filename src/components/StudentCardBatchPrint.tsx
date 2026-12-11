@@ -539,13 +539,13 @@ export const StudentCardBatchPrint: React.FC<StudentCardBatchPrintProps> = ({ on
                         {indices[1] !== null && STAGES[1] && (
                           <g dangerouslySetInnerHTML={{ __html: STAGES[1].items[indices[1]]?.backSvg || '' }} />
                         )}
-                        {/* 2. 의상 (Stage 6) */}
-                        {indices[6] !== null && STAGES[6] && (
-                          <g dangerouslySetInnerHTML={{ __html: STAGES[6].items[indices[6]]?.svg || '' }} />
-                        )}
-                        {/* 3. 얼굴 (Stage 0) */}
+                        {/* 2. 얼굴 (Stage 0) */}
                         {indices[0] !== null && STAGES[0] && (
                           <g dangerouslySetInnerHTML={{ __html: STAGES[0].items[indices[0]]?.svg || '' }} />
+                        )}
+                        {/* 3. 의상 (Stage 6) */}
+                        {indices[6] !== null && STAGES[6] && (
+                          <g dangerouslySetInnerHTML={{ __html: STAGES[6].items[indices[6]]?.svg || '' }} />
                         )}
                         {/* 4. 볼터치 (Stage 3) */}
                         {indices[3] !== null && STAGES[3] && (

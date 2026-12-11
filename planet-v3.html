@@ -314,8 +314,8 @@
                   <!-- 조화롭고 동글동글한 일러스트를 위한 8겹 레이어 순서 -->
                   <g id="layer-bg-deco"></g>
                   <g id="layer-hair-back"></g>
-                  <g id="layer-body"></g>
                   <g id="layer-face"></g>
+                  <g id="layer-body"></g>
                   <g id="layer-blush"></g>
                   <g id="layer-eyes"></g>
                   <g id="layer-mouth"></g>
@@ -619,6 +619,7 @@
     // 공통 귀 & 아담하고 귀여운 목선 (동글동글한 비율을 위해 얼굴을 낮추고 둥글게 배치)
     const CUTE_NECK_AND_EARS = `
       <!-- 아담한 목선과 부드러운 턱 그림자 -->
+      <path d="M 85 144 L 115 144 L 116 168 L 84 168 Z" fill="${SKIN}" stroke="none"/>
       <path d="M 85 144 L 84 168 M 115 144 L 116 168" stroke="${LINE}" stroke-width="2.6" stroke-linecap="round"/>
       <ellipse cx="100" cy="153" rx="14" ry="5" fill="#eadfd3" opacity="0.7"/>
       <!-- 동글동글 귀여운 양쪽 귀 -->
@@ -1733,8 +1734,8 @@
       const STAGES = getStages();
       const svgInner = `
         ${STAGES[1].items[indices[1]].backSvg}
-        ${STAGES[6].items[indices[6]].svg}
         ${STAGES[0].items[indices[0]].svg}
+        ${STAGES[6].items[indices[6]].svg}
         ${STAGES[3].items[indices[3]].svg}
         ${STAGES[2].items[indices[2]].svg}
         ${STAGES[4].items[indices[4]].svg}
