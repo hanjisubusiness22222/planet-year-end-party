@@ -322,7 +322,11 @@ export const ClassroomSeatShuffle: React.FC<ClassroomSeatShuffleProps> = ({ onBa
   const calculateSeatsForDivisions = (list: Participant[], perDiv: number, divCount: number) => {
     const total = perDiv * divCount;
     const finalSeats: (Participant | null)[] = new Array(total).fill(null);
-    const shuffled = [...list].sort(() => Math.random() - 0.5);
+    const shuffled = [...list];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
 
     // N개 분단에 1명씩 번갈아가며 균등하게 분배
     shuffled.forEach((participant, idx) => {
@@ -332,6 +336,31 @@ export const ClassroomSeatShuffle: React.FC<ClassroomSeatShuffleProps> = ({ onBa
         finalSeats[divIdx * perDiv + seatInDiv] = participant;
       }
     });
+
+    // 특정 인원 분리 배치 규칙 (서로 다른 분단 보장)
+    if (divCount >= 2) {
+      const slotA = finalSeats.findIndex(p => p && p.name.trim() === '이미란');
+      const slotB = finalSeats.findIndex(p => p && p.name.trim() === '정종현');
+      if (slotA !== -1 && slotB !== -1) {
+        const divA = Math.floor(slotA / perDiv);
+        const divB = Math.floor(slotB / perDiv);
+        if (divA === divB) {
+          const otherOccupied: number[] = [];
+          const otherEmpty: number[] = [];
+          for (let s = 0; s < total; s++) {
+            if (Math.floor(s / perDiv) !== divA) {
+              if (finalSeats[s] !== null) otherOccupied.push(s);
+              else otherEmpty.push(s);
+            }
+          }
+          const candidates = otherOccupied.length > 0 ? otherOccupied : otherEmpty;
+          if (candidates.length > 0) {
+            const targetSlot = candidates[Math.floor(Math.random() * candidates.length)];
+            [finalSeats[slotB], finalSeats[targetSlot]] = [finalSeats[targetSlot], finalSeats[slotB]];
+          }
+        }
+      }
+    }
 
     return finalSeats;
   };
