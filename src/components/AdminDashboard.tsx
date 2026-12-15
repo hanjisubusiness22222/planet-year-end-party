@@ -619,7 +619,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <td className="p-3">
                         <div className="flex items-center space-x-1.5">
                           <span className="font-bold text-sm text-[#111]">{r.name}</span>
-                          {r.memberType && String(r.memberType) !== '-' && (
+                          {r.memberType && !['-', '0', '1'].includes(String(r.memberType).trim()) && (
                             <span className={`px-1.5 py-0.5 rounded text-[10px] font-sans font-bold whitespace-nowrap border ${
                               String(r.memberType).includes('스프링') ? 'bg-rose-50 text-rose-800 border-rose-300' :
                               String(r.memberType).includes('썸머') ? 'bg-sky-50 text-sky-800 border-sky-300' :
