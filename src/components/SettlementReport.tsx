@@ -463,8 +463,20 @@ export const SettlementReport: React.FC<SettlementReportProps> = ({
                 </td>
                 <td className="hidden md:table-cell"></td>
                 <td className="hidden sm:table-cell"></td>
-                <td className="p-3 text-right font-mono text-sm text-[#111]">
-                  {formatWon(filteredItems.reduce((acc, curr) => acc + curr.amount, 0))}
+                <td className="p-3 text-right font-mono text-sm">
+                  {(() => {
+                    const netTotal = filteredItems.reduce(
+                      (acc, curr) => acc + (curr.category === 'income' ? curr.amount : -curr.amount),
+                      0
+                    );
+                    const colorClass = netTotal > 0 ? 'text-[#2e5238]' : netTotal < 0 ? 'text-[#b82828]' : 'text-[#111]';
+                    const sign = netTotal > 0 ? '+' : netTotal < 0 ? '-' : '';
+                    return (
+                      <span className={colorClass}>
+                        {sign}{formatWon(Math.abs(netTotal))}
+                      </span>
+                    );
+                  })()}
                 </td>
                 <td className="print:hidden"></td>
               </tr>
