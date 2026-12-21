@@ -214,53 +214,71 @@ function doGet(e) {
     }
 
     // -------------------------------------------------------------
-    // [1] 정산 내역 조회 (시트2)
-    // URL 파라미터 예: ?action=get_settlement
+    // [1] 정산 내역 조회 (시트2: 1부, 시트3: 2부)
+    // URL 파라미터 예: ?action=get_settlement 또는 ?action=get_settlement_2
     // -------------------------------------------------------------
-    if (action === 'get_settlement') {
-      var settlementSheet = ss.getSheetByName('시트2') || 
-                            ss.getSheetByName('정산내역') || 
-                            ss.getSheetByName('결산') || 
-                            ss.getSheetByName('Sheet2') || 
-                            (ss.getSheets().length > 1 ? ss.getSheets()[1] : null);
+    if (action === 'get_settlement' || action === 'get_settlement_2') {
+      var parseSettlementSheet = function(targetSheet, idPrefix) {
+        if (!targetSheet) return [];
+        var sheetRows = targetSheet.getDataRange().getValues();
+        if (sheetRows.length <= 1) return [];
 
-      if (!settlementSheet) {
+        var sheetHeaders = sheetRows[0].map(function(h) { return String(h).trim(); });
+        var list = [];
+
+        for (var r = 1; r < sheetRows.length; r++) {
+          var rowVals = sheetRows[r];
+          // 구분(0)과 항목(1)이 모두 비어있는 행 제외 (우측 요약 칸만 있는 행 등 방지)
+          var firstTwo = String(rowVals[0] || '').trim() + String(rowVals[1] || '').trim();
+          var rowStr = rowVals.join('').trim();
+          if (rowStr === '' || firstTwo === '') continue;
+
+          var rowObj = { id: idPrefix + '_' + r };
+          sheetHeaders.forEach(function(h, cIdx) {
+            if (h) rowObj[h] = rowVals[cIdx];
+          });
+          list.push(rowObj);
+        }
+        return list;
+      };
+
+      var settlementSheet1 = ss.getSheetByName('시트2') || 
+                             ss.getSheetByName('정산내역') || 
+                             ss.getSheetByName('결산') || 
+                             ss.getSheetByName('Sheet2') || 
+                             (ss.getSheets().length > 1 ? ss.getSheets()[1] : null);
+
+      var settlementSheet2 = ss.getSheetByName('시트3') || 
+                             ss.getSheetByName('2부정산') || 
+                             ss.getSheetByName('Sheet3') || 
+                             (ss.getSheets().length > 2 ? ss.getSheets()[2] : null);
+
+      if (!settlementSheet1 && action === 'get_settlement') {
         return ContentService.createTextOutput(JSON.stringify({ 
           success: false, 
           error: '시트2를 찾을 수 없습니다.', 
-          data: [] 
+          data: [],
+          data2: []
         })).setMimeType(ContentService.MimeType.JSON);
       }
 
-      var rows = settlementSheet.getDataRange().getValues();
-      if (rows.length <= 1) {
+      var data1 = parseSettlementSheet(settlementSheet1, 'SETTLE1');
+      var data2 = parseSettlementSheet(settlementSheet2, 'SETTLE2');
+
+      if (action === 'get_settlement_2') {
         return ContentService.createTextOutput(JSON.stringify({ 
           success: true, 
-          count: 0, 
-          data: [] 
+          count: data2.length, 
+          data: data2 
         })).setMimeType(ContentService.MimeType.JSON);
-      }
-
-      var headers = rows[0].map(function(h) { return String(h).trim(); });
-      var data = [];
-
-      for (var i = 1; i < rows.length; i++) {
-        var row = rows[i];
-        // 빈 행 체크 (구분이나 항목 내용이 있는 행만 처리)
-        var rowStr = row.join('').trim();
-        if (rowStr === '') continue;
-
-        var item = { id: 'SETTLE_' + i };
-        headers.forEach(function(h, cIdx) {
-          item[h] = row[cIdx];
-        });
-        data.push(item);
       }
 
       return ContentService.createTextOutput(JSON.stringify({ 
         success: true, 
-        count: data.length, 
-        data: data 
+        count: data1.length, 
+        data: data1,
+        count2: data2.length,
+        data2: data2
       })).setMimeType(ContentService.MimeType.JSON);
     }
 

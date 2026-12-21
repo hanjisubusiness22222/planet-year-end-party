@@ -33,6 +33,7 @@ export interface SettlementItem {
   receiptNumber?: string;
   receiptUrl?: string; // 증빙 영수증 URL (구글 드라이브/웹 링크)
   receiptType?: string;
+  part?: 'part1' | 'part2';
   itemsBreakdown?: { name: string; qty: number; unitPrice: number }[];
 }
 
@@ -76,12 +77,53 @@ export const SettlementReport: React.FC<SettlementReportProps> = ({
     return [];
   });
 
+  const [activePart, setActivePart] = useState<'all' | 'part1' | 'part2'>('all');
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'income' | 'expense'>('all');
   const [activeReceipt, setActiveReceipt] = useState<SettlementItem | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isFromSheet, setIsFromSheet] = useState(() => items.length > 0);
 
-  // 구글 시트2(정산내역) 실시간 데이터 조회 함수
+  // 시트 행 배열 -> SettlementItem 변환 헬퍼
+  const mapSheetRows = (rawRows: any[], part: 'part1' | 'part2'): SettlementItem[] => {
+    if (!Array.isArray(rawRows)) return [];
+    return rawRows.map((row: any, idx: number) => {
+      const rawCat = String(row['구분'] || row.category || '지출').trim();
+      const isIncome = rawCat.includes('수입');
+      const title = String(row['항목 및 세부내용'] || row.title || row['항목'] || '').trim();
+      const vendor = String(row['거래처'] || row.vendor || '-').trim();
+
+      let dateStr = String(row['일자'] || row.date || '').trim();
+      if (dateStr.includes('T')) {
+        try {
+          dateStr = new Date(dateStr).toLocaleDateString('ko-KR');
+        } catch {}
+      }
+
+      const amountVal = typeof row['금액'] === 'number'
+        ? row['금액']
+        : parseInt(String(row['금액'] || '0').replace(/[^0-9-]/g, ''), 10) || 0;
+
+      const proof = String(row['증빙'] || row.receiptUrl || row.receipt || '').trim();
+      const isUrl = proof.startsWith('http://') || proof.startsWith('https://');
+
+      return {
+        id: `sheet_${part}_${idx + 1}`,
+        category: (isIncome ? 'income' : 'expense') as 'income' | 'expense',
+        title: title || '(항목명 없음)',
+        detail: '',
+        vendor: vendor,
+        date: dateStr || '-',
+        amount: Math.abs(amountVal),
+        paymentMethod: isIncome ? '계좌입금' : '카드/계좌',
+        receiptNumber: isUrl ? '' : proof,
+        receiptUrl: isUrl ? proof : '',
+        receiptType: isIncome ? '입금 확인증' : '결제 영수증',
+        part
+      };
+    }).filter(item => item.title.trim() !== '' && item.title !== '(항목명 없음)');
+  };
+
+  // 구글 시트2(1부) & 시트3(2부) 실시간 데이터 조회 함수
   const fetchSettlementFromSheet = async (showToast = false) => {
     const scriptUrl = EVENT_CONFIG.googleScriptUrl;
     if (!scriptUrl || scriptUrl.includes('YOUR_SCRIPT_ID')) {
@@ -98,54 +140,22 @@ export const SettlementReport: React.FC<SettlementReportProps> = ({
       const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
-      const rawData = Array.isArray(json) ? json : (json.data || []);
+      const rawData1 = Array.isArray(json) ? json : (json.data || []);
+      const rawData2 = !Array.isArray(json) && Array.isArray(json.data2) ? json.data2 : [];
 
-      if (Array.isArray(rawData) && rawData.length > 0) {
-        const mapped: SettlementItem[] = rawData.map((row: any, idx: number) => {
-          const rawCat = String(row['구분'] || row.category || '지출').trim();
-          const isIncome = rawCat.includes('수입');
-          const title = String(row['항목 및 세부내용'] || row.title || row['항목'] || '').trim();
-          const vendor = String(row['거래처'] || row.vendor || '-').trim();
-          
-          let dateStr = String(row['일자'] || row.date || '').trim();
-          if (dateStr.includes('T')) {
-            try {
-              dateStr = new Date(dateStr).toLocaleDateString('ko-KR');
-            } catch {}
-          }
+      const mapped1 = mapSheetRows(rawData1, 'part1');
+      const mapped2 = mapSheetRows(rawData2, 'part2');
+      const combined = [...mapped1, ...mapped2];
 
-          const amountVal = typeof row['금액'] === 'number'
-            ? row['금액']
-            : parseInt(String(row['금액'] || '0').replace(/[^0-9-]/g, ''), 10) || 0;
-
-          const proof = String(row['증빙'] || row.receiptUrl || row.receipt || '').trim();
-          const isUrl = proof.startsWith('http://') || proof.startsWith('https://');
-
-          return {
-            id: `sheet_settle_${idx + 1}`,
-            category: (isIncome ? 'income' : 'expense') as 'income' | 'expense',
-            title: title || '(항목명 없음)',
-            detail: '',
-            vendor: vendor,
-            date: dateStr || '-',
-            amount: Math.abs(amountVal),
-            paymentMethod: isIncome ? '계좌입금' : '카드/계좌',
-            receiptNumber: isUrl ? '' : proof,
-            receiptUrl: isUrl ? proof : '',
-            receiptType: isIncome ? '입금 확인증' : '결제 영수증'
-          };
-        }).filter(item => item.title.trim() !== '');
-
-        if (mapped.length > 0) {
-          setItems(mapped);
-          setIsFromSheet(true);
-          localStorage.setItem('planet_settlement_records', JSON.stringify(mapped));
-          if (showToast) {
-            alert(`구글 시트2 연동 완료: 총 ${mapped.length}건의 정산 내역을 성공적으로 불러왔습니다.`);
-          }
+      if (combined.length > 0) {
+        setItems(combined);
+        setIsFromSheet(true);
+        localStorage.setItem('planet_settlement_records', JSON.stringify(combined));
+        if (showToast) {
+          alert(`구글 시트 연동 완료: 1부 ${mapped1.length}건, 2부 ${mapped2.length}건의 정산 내역을 불러왔습니다.`);
         }
       } else {
-        if (showToast) alert('구글 시트2에 등록된 데이터가 없습니다.');
+        if (showToast) alert('구글 시트에 등록된 정산 데이터가 없습니다.');
       }
     } catch (err) {
       console.warn('정산 내역 동기화 실패:', err);
@@ -155,26 +165,32 @@ export const SettlementReport: React.FC<SettlementReportProps> = ({
     }
   };
 
-  // 컴포넌트 마운트 시 자동 1회 구글 시트2 연동 시도
+  // 컴포넌트 마운트 시 자동 1회 구글 시트 연동 시도
   useEffect(() => {
     if (EVENT_CONFIG.googleScriptUrl && !EVENT_CONFIG.googleScriptUrl.includes('YOUR_SCRIPT_ID')) {
       fetchSettlementFromSheet(false);
     }
   }, []);
 
-  // 재정 합계 계산
-  const totalIncome = items
+  // 선택된 부(전체 / 1부 / 2부) 기준 필터링
+  const partItems = items.filter(i => {
+    if (activePart === 'all') return true;
+    return (i.part || 'part1') === activePart;
+  });
+
+  // 재정 합계 계산 (선택된 부 기준)
+  const totalIncome = partItems
     .filter(i => i.category === 'income')
     .reduce((sum, i) => sum + i.amount, 0);
 
-  const totalExpense = items
+  const totalExpense = partItems
     .filter(i => i.category !== 'income')
     .reduce((sum, i) => sum + i.amount, 0);
 
   const balance = totalIncome - totalExpense;
 
   // 카테고리 필터링 적용
-  const filteredItems = items.filter(i => {
+  const filteredItems = partItems.filter(i => {
     if (selectedCategory === 'all') return true;
     if (selectedCategory === 'income') return i.category === 'income';
     return i.category !== 'income';
@@ -184,10 +200,11 @@ export const SettlementReport: React.FC<SettlementReportProps> = ({
     return '₩' + num.toLocaleString('ko-KR');
   };
 
-  // CSV 다운로드 기능
+  // CSV 다운로드 기능 (현재 선택된 부 기준)
   const handleExportCSV = () => {
-    const headers = ['구분', '항목 및 세부내용', '거래처', '일자', '금액(원)', '증빙'];
-    const rows = items.map(item => [
+    const headers = ['부', '구분', '항목 및 세부내용', '거래처', '일자', '금액(원)', '증빙'];
+    const rows = partItems.map(item => [
+      item.part === 'part2' ? '2부' : '1부',
       item.category === 'income' ? '수입' : '지출',
       `"${item.title.replace(/"/g, '""')}"`,
       `"${item.vendor.replace(/"/g, '""')}"`,
@@ -201,7 +218,8 @@ export const SettlementReport: React.FC<SettlementReportProps> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `2026_플래닛_독서학교_정산보고서_${new Date().toISOString().slice(0, 10)}.csv`);
+    const partSuffix = activePart === 'part1' ? '_1부' : activePart === 'part2' ? '_2부' : '_통합';
+    link.setAttribute('download', `2026_플래닛_독서학교_정산보고서${partSuffix}_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -293,6 +311,40 @@ export const SettlementReport: React.FC<SettlementReportProps> = ({
           </div>
         </div>
 
+        {/* 1부 / 2부 / 통합 결산 전환 탭 */}
+        <div className="flex flex-wrap items-center gap-2 mb-5 print:hidden">
+          <button
+            onClick={() => setActivePart('all')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-serif transition-all ${
+              activePart === 'all'
+                ? 'bg-[#1f1b18] text-white font-bold shadow-sm'
+                : 'bg-[#faf8f5] hover:bg-[#ede8dc] text-[#444] border border-[#d8d3c7]'
+            }`}
+          >
+            전체 통합 ({items.length}건)
+          </button>
+          <button
+            onClick={() => setActivePart('part1')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-serif transition-all ${
+              activePart === 'part1'
+                ? 'bg-[#b82828] text-white font-bold shadow-sm'
+                : 'bg-[#faf8f5] hover:bg-[#ede8dc] text-[#444] border border-[#d8d3c7]'
+            }`}
+          >
+            1부 정산 · 새학기 ({items.filter(i => (i.part || 'part1') === 'part1').length}건)
+          </button>
+          <button
+            onClick={() => setActivePart('part2')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-serif transition-all ${
+              activePart === 'part2'
+                ? 'bg-[#2e5238] text-white font-bold shadow-sm'
+                : 'bg-[#faf8f5] hover:bg-[#ede8dc] text-[#444] border border-[#d8d3c7]'
+            }`}
+          >
+            2부 정산 · 수학여행 ({items.filter(i => i.part === 'part2').length}건)
+          </button>
+        </div>
+
         {/* 3대 핵심 재정 지표 요약 카드 */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
           
@@ -338,7 +390,7 @@ export const SettlementReport: React.FC<SettlementReportProps> = ({
                 : 'bg-white hover:bg-[#ede8dc] text-[#555] border border-[#e0dad0]'
             }`}
           >
-            전체 내역 ({items.length})
+            전체 내역 ({partItems.length})
           </button>
           <button
             onClick={() => setSelectedCategory('income')}
@@ -348,7 +400,7 @@ export const SettlementReport: React.FC<SettlementReportProps> = ({
                 : 'bg-white hover:bg-[#ede8dc] text-[#555] border border-[#e0dad0]'
             }`}
           >
-            수입 내역 ({items.filter(i => i.category === 'income').length})
+            수입 내역 ({partItems.filter(i => i.category === 'income').length})
           </button>
           <button
             onClick={() => setSelectedCategory('expense')}
@@ -358,7 +410,7 @@ export const SettlementReport: React.FC<SettlementReportProps> = ({
                 : 'bg-white hover:bg-[#ede8dc] text-[#555] border border-[#e0dad0]'
             }`}
           >
-            지출 내역 ({items.filter(i => i.category !== 'income').length})
+            지출 내역 ({partItems.filter(i => i.category !== 'income').length})
           </button>
         </div>
 
@@ -415,12 +467,25 @@ export const SettlementReport: React.FC<SettlementReportProps> = ({
 
                       {/* 항목 및 내용 */}
                       <td className="p-3">
-                        <div className="font-bold text-[#1f1b18] text-xs sm:text-sm">
-                          {item.title}
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {activePart === 'all' && (
+                            <span className={`px-1.5 py-0.5 rounded text-[9px] font-sans font-bold shrink-0 ${
+                              item.part === 'part2'
+                                ? 'bg-[#2e5238]/10 text-[#2e5238] border border-[#2e5238]/30'
+                                : 'bg-[#b82828]/10 text-[#b82828] border border-[#b82828]/30'
+                            }`}>
+                              {item.part === 'part2' ? '2부' : '1부'}
+                            </span>
+                          )}
+                          <span className="font-bold text-[#1f1b18] text-xs sm:text-sm">
+                            {item.title}
+                          </span>
                         </div>
-                        <div className="text-[11px] text-[#666] mt-0.5">
-                          {item.detail}
-                        </div>
+                        {item.detail && (
+                          <div className="text-[11px] text-[#666] mt-0.5">
+                            {item.detail}
+                          </div>
+                        )}
                       </td>
 
                       {/* 거래처 */}
