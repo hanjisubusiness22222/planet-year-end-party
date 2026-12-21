@@ -262,6 +262,14 @@ export const OfficialInvitation: React.FC<OfficialInvitationProps> = ({
                     {tab.label}
                   </button>
                 ))}
+                {onGoToSettlement && (
+                  <button
+                    onClick={onGoToSettlement}
+                    className="px-3 py-1 sm:px-3.5 sm:py-1.5 rounded text-[11px] sm:text-xs font-serif whitespace-nowrap transition-all text-[#2e5238] hover:text-[#1b3323] hover:bg-[#eef5f0] font-bold"
+                  >
+                    정산 보고서
+                  </button>
+                )}
               </nav>
             </div>
           )}

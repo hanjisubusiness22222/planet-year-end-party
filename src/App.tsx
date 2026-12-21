@@ -6,7 +6,7 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { SettlementReport } from './components/SettlementReport';
 import { StudentCardBatchPrint } from './components/StudentCardBatchPrint';
 import { EVENT_CONFIG } from './constants/eventConfig';
-import { Compass, ShieldCheck, BookOpen } from 'lucide-react';
+import { Compass, ShieldCheck, BookOpen, Receipt } from 'lucide-react';
 
 type ViewMode = 'teaser' | 'main' | 'seat' | 'admin' | 'settlement' | 'print';
 
@@ -16,7 +16,7 @@ export const App: React.FC = () => {
     const isAuth = sessionStorage.getItem('planet_admin_auth') === 'true';
     if (hash === '#print') return isAuth ? 'print' : 'admin';
     if (hash === '#seat') return isAuth ? 'seat' : 'admin';
-    if (hash === '#settlement') return isAuth ? 'settlement' : 'admin';
+    if (hash === '#settlement') return 'settlement';
     if (hash === '#admin') return 'admin';
     if (hash === '#teaser') return 'teaser';
     if (['#main', '#rsvp', '#timeline', '#lookbook', '#letter'].includes(hash)) return 'main';
@@ -30,7 +30,7 @@ export const App: React.FC = () => {
       const isAuth = sessionStorage.getItem('planet_admin_auth') === 'true';
       if (hash === '#print') setViewMode(isAuth ? 'print' : 'admin');
       else if (hash === '#seat') setViewMode(isAuth ? 'seat' : 'admin');
-      else if (hash === '#settlement') setViewMode(isAuth ? 'settlement' : 'admin');
+      else if (hash === '#settlement') setViewMode('settlement');
       else if (hash === '#admin') setViewMode('admin');
       else if (hash === '#teaser') setViewMode('teaser');
       else if (['#main', '#rsvp', '#timeline', '#lookbook', '#letter'].includes(hash)) setViewMode('main');
@@ -49,7 +49,7 @@ export const App: React.FC = () => {
   const changeView = (mode: ViewMode) => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     const isAuth = sessionStorage.getItem('planet_admin_auth') === 'true';
-    if ((mode === 'seat' || mode === 'settlement' || mode === 'print') && !isAuth) {
+    if ((mode === 'seat' || mode === 'print') && !isAuth) {
       setViewMode('admin');
       window.location.hash = 'admin';
       return;
@@ -58,7 +58,7 @@ export const App: React.FC = () => {
     window.location.hash = mode;
   };
 
-  const isAdminSection = viewMode === 'admin' || viewMode === 'seat' || viewMode === 'settlement' || viewMode === 'print';
+  const isAdminSection = viewMode === 'admin' || viewMode === 'seat' || viewMode === 'print';
 
   return (
     <div className="relative min-h-screen">
@@ -80,6 +80,14 @@ export const App: React.FC = () => {
           title="가정통신문 정식 안내"
         >
           가정통신문
+        </button>
+        <button
+          onClick={() => changeView('settlement')}
+          className={`px-2.5 py-1 sm:px-3 sm:py-1 rounded-full whitespace-nowrap transition-all flex items-center space-x-1 ${viewMode === 'settlement' ? 'bg-[#2e5238] text-white font-bold shadow-sm' : 'hover:bg-white/10 text-[#ccc]'}`}
+          title="연말모임 1·2부 정산 보고서"
+        >
+          <Receipt className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+          <span>정산 보고서</span>
         </button>
         <button
           onClick={() => changeView('admin')}
@@ -110,8 +118,8 @@ export const App: React.FC = () => {
       )}
       {viewMode === 'settlement' && (
         <SettlementReport 
-          onBack={() => changeView('admin')} 
-          onGoToSeat={() => changeView('seat')} 
+          onBack={() => changeView(sessionStorage.getItem('planet_admin_auth') === 'true' ? 'admin' : 'main')} 
+          onGoToSeat={sessionStorage.getItem('planet_admin_auth') === 'true' ? () => changeView('seat') : undefined} 
           onGoToTeaser={() => changeView('teaser')} 
         />
       )}

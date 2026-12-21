@@ -3,7 +3,6 @@ import {
   Receipt, 
   ArrowLeft, 
   CheckCircle2, 
-  Download, 
   Printer, 
   Building2, 
   Coffee, 
@@ -197,30 +196,7 @@ export const SettlementReport: React.FC<SettlementReportProps> = ({
     return '₩' + num.toLocaleString('ko-KR');
   };
 
-  // CSV 다운로드 기능 (현재 선택된 부 기준)
-  const handleExportCSV = () => {
-    const headers = ['부', '구분', '항목 및 세부내용', '거래처', '일자', '금액(원)', '증빙'];
-    const rows = partItems.map(item => [
-      item.part === 'part2' ? '2부' : '1부',
-      item.category === 'income' ? '수입' : '지출',
-      `"${item.title.replace(/"/g, '""')}"`,
-      `"${item.vendor.replace(/"/g, '""')}"`,
-      item.date,
-      item.amount,
-      item.receiptUrl || item.receiptNumber || ''
-    ]);
-
-    const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    const partSuffix = activePart === 'part1' ? '_1부' : '_2부';
-    link.setAttribute('download', `2026_플래닛_독서학교_정산보고서${partSuffix}_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
+  const isAdminAuth = typeof window !== 'undefined' && sessionStorage.getItem('planet_admin_auth') === 'true';
 
   return (
     <div className="min-h-screen bg-[#f4f1ea] text-[#1f1b18] py-4 sm:py-8 px-2.5 sm:px-6 pb-24 sm:pb-12 font-sans">
@@ -232,29 +208,19 @@ export const SettlementReport: React.FC<SettlementReportProps> = ({
           className="inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg border border-[#d8d3c7] bg-white hover:bg-[#ede8dc] text-xs font-serif text-[#333] transition-all shadow-sm"
         >
           <ArrowLeft className="w-4 h-4 text-[#b82828]" />
-          <span>관리자 대시보드로 돌아가기</span>
+          <span>{isAdminAuth ? '관리자 대시보드로 돌아가기' : '가정통신문으로 돌아가기'}</span>
         </button>
 
-        <div className="flex items-center space-x-1.5 sm:space-x-2">
-          {onGoToSeat && (
+        {isAdminAuth && onGoToSeat && (
+          <div className="flex items-center space-x-1.5 sm:space-x-2">
             <button
               onClick={onGoToSeat}
               className="px-2.5 py-1.5 rounded-lg border border-[#c8c0b0] bg-white hover:bg-[#ede8dc] text-xs font-serif text-[#333] transition-all shadow-sm"
             >
               자리 배치
             </button>
-          )}
-
-          <button
-            onClick={handleExportCSV}
-            className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg border border-[#c8c0b0] bg-white hover:bg-[#f0ece1] text-xs font-serif text-[#1b3323] transition-all shadow-sm"
-            title="CSV 파일로 저장"
-          >
-            <Download className="w-3.5 h-3.5 text-[#2e5238]" />
-            <span className="hidden sm:inline">CSV 다운로드</span>
-            <span className="sm:hidden">CSV</span>
-          </button>
-        </div>
+          </div>
+        )}
       </div>
 
       {/* 정산 보고서 본문 컨테이너 (레트로 공문서 느낌) */}
