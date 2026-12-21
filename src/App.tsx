@@ -118,8 +118,7 @@ export const App: React.FC = () => {
       )}
       {viewMode === 'settlement' && (
         <SettlementReport 
-          onBack={() => changeView(sessionStorage.getItem('planet_admin_auth') === 'true' ? 'admin' : 'main')} 
-          onGoToSeat={sessionStorage.getItem('planet_admin_auth') === 'true' ? () => changeView('seat') : undefined} 
+          onBack={() => changeView('teaser')} 
           onGoToTeaser={() => changeView('teaser')} 
         />
       )}

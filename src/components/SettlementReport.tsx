@@ -196,31 +196,18 @@ export const SettlementReport: React.FC<SettlementReportProps> = ({
     return '₩' + num.toLocaleString('ko-KR');
   };
 
-  const isAdminAuth = typeof window !== 'undefined' && sessionStorage.getItem('planet_admin_auth') === 'true';
-
   return (
     <div className="min-h-screen bg-[#f4f1ea] text-[#1f1b18] py-4 sm:py-8 px-2.5 sm:px-6 pb-24 sm:pb-12 font-sans">
       
       {/* 상단 네비게이션 바 */}
       <div className="max-w-4xl mx-auto mb-4 sm:mb-6 flex flex-wrap items-center justify-between gap-2.5 print:hidden">
         <button
-          onClick={onBack}
+          onClick={onGoToTeaser || onBack}
           className="inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg border border-[#d8d3c7] bg-white hover:bg-[#ede8dc] text-xs font-serif text-[#333] transition-all shadow-sm"
         >
           <ArrowLeft className="w-4 h-4 text-[#b82828]" />
-          <span>{isAdminAuth ? '관리자 대시보드로 돌아가기' : '가정통신문으로 돌아가기'}</span>
+          <span>교실칠판으로 돌아가기</span>
         </button>
-
-        {isAdminAuth && onGoToSeat && (
-          <div className="flex items-center space-x-1.5 sm:space-x-2">
-            <button
-              onClick={onGoToSeat}
-              className="px-2.5 py-1.5 rounded-lg border border-[#c8c0b0] bg-white hover:bg-[#ede8dc] text-xs font-serif text-[#333] transition-all shadow-sm"
-            >
-              자리 배치
-            </button>
-          </div>
-        )}
       </div>
 
       {/* 정산 보고서 본문 컨테이너 (레트로 공문서 느낌) */}
