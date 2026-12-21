@@ -350,7 +350,7 @@ export const PencilSketchRsvp: React.FC<PencilSketchRsvpProps> = ({ onSuccess })
     };
 
     try {
-      const scriptUrl = EVENT_CONFIG.googleScriptUrl || "https://script.google.com/macros/s/AKfycbwXzDlUsRy3fFI6gGW0fCoAYaEuQEoJwHu1a2-I4ULhpl3wUj_5vq_yi22xG85WGBXV/exec";
+      const scriptUrl = EVENT_CONFIG.googleScriptUrl || "https://script.google.com/macros/s/AKfycbzKEZRmyL-1gghsDLbXinbZ35UQzkRabn3L68mi4AtL9DSthv4hppthylpaIwifFsqR/exec";
       if (scriptUrl && !scriptUrl.includes('YOUR_SCRIPT_ID')) {
         // 단일 POST 전송 (중복 행 입력 방지를 위해 백업 다중 요청 제거)
         await fetch(scriptUrl, {
