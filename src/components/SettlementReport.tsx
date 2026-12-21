@@ -77,7 +77,7 @@ export const SettlementReport: React.FC<SettlementReportProps> = ({
     return [];
   });
 
-  const [activePart, setActivePart] = useState<'all' | 'part1' | 'part2'>('all');
+  const [activePart, setActivePart] = useState<'part1' | 'part2'>('part1');
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'income' | 'expense'>('all');
   const [activeReceipt, setActiveReceipt] = useState<SettlementItem | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -172,11 +172,8 @@ export const SettlementReport: React.FC<SettlementReportProps> = ({
     }
   }, []);
 
-  // 선택된 부(전체 / 1부 / 2부) 기준 필터링
-  const partItems = items.filter(i => {
-    if (activePart === 'all') return true;
-    return (i.part || 'part1') === activePart;
-  });
+  // 선택된 부(1부 / 2부) 기준 필터링
+  const partItems = items.filter(i => (i.part || 'part1') === activePart);
 
   // 재정 합계 계산 (선택된 부 기준)
   const totalIncome = partItems
@@ -218,7 +215,7 @@ export const SettlementReport: React.FC<SettlementReportProps> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    const partSuffix = activePart === 'part1' ? '_1부' : activePart === 'part2' ? '_2부' : '_통합';
+    const partSuffix = activePart === 'part1' ? '_1부' : '_2부';
     link.setAttribute('download', `2026_플래닛_독서학교_정산보고서${partSuffix}_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
@@ -311,18 +308,8 @@ export const SettlementReport: React.FC<SettlementReportProps> = ({
           </div>
         </div>
 
-        {/* 1부 / 2부 / 통합 결산 전환 탭 */}
+        {/* 1부 / 2부 결산 전환 탭 */}
         <div className="flex flex-wrap items-center gap-2 mb-5 print:hidden">
-          <button
-            onClick={() => setActivePart('all')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-serif transition-all ${
-              activePart === 'all'
-                ? 'bg-[#1f1b18] text-white font-bold shadow-sm'
-                : 'bg-[#faf8f5] hover:bg-[#ede8dc] text-[#444] border border-[#d8d3c7]'
-            }`}
-          >
-            전체 통합 ({items.length}건)
-          </button>
           <button
             onClick={() => setActivePart('part1')}
             className={`px-3.5 py-2 rounded-xl text-xs font-serif transition-all ${
@@ -467,19 +454,8 @@ export const SettlementReport: React.FC<SettlementReportProps> = ({
 
                       {/* 항목 및 내용 */}
                       <td className="p-3">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          {activePart === 'all' && (
-                            <span className={`px-1.5 py-0.5 rounded text-[9px] font-sans font-bold shrink-0 ${
-                              item.part === 'part2'
-                                ? 'bg-[#2e5238]/10 text-[#2e5238] border border-[#2e5238]/30'
-                                : 'bg-[#b82828]/10 text-[#b82828] border border-[#b82828]/30'
-                            }`}>
-                              {item.part === 'part2' ? '2부' : '1부'}
-                            </span>
-                          )}
-                          <span className="font-bold text-[#1f1b18] text-xs sm:text-sm">
-                            {item.title}
-                          </span>
+                        <div className="font-bold text-[#1f1b18] text-xs sm:text-sm">
+                          {item.title}
                         </div>
                         {item.detail && (
                           <div className="text-[11px] text-[#666] mt-0.5">
